@@ -199,6 +199,7 @@ Como o `src/` atual está perdido, as correções são feitas no build e precisa
 | Data | Arquivo | O que mudou |
 |---|---|---|
 | 27/11/2026 | `dist/assets/index-DFcHKDj4.js` | **Bloqueios na atualização automática.** Antes, a atualização a cada 60 s (e ao voltar para o app) só trazia agendamentos, clientes, vendas e avisos; um bloqueio criado em um aparelho só aparecia nos outros depois de recarregar ou de 30 min. Agora `loadChanges` também busca `blocks` (mesma janela de 120 dias da carga completa; se falhar, mantém a lista anterior) e a junção dos dados troca a lista de bloqueios pela nova (assim também somem os apagados). +185 caracteres; os outros 39 arquivos ficaram idênticos ao publicado. |
+| 27/11/2026 | `dist/assets/Agenda-DTLJATW8.js` | **"Sala ocupada" na agenda de celular da profissional.** A profissional só recebe os próprios agendamentos (`pro_data`), então a agenda de celular (`je`) nunca mostrava a sala ocupada pela colega. Agora, quando o login não é gestão/recepção, ela usa `get_busy` (como a agenda de computador `Ee` já fazia): sobra o que não é atendimento nem bloqueio dela. O nome da colega aparece quando só uma outra profissional ativa divide a sala. Gestão e recepção continuam iguais. Banco não alterado. +992 caracteres. |
 
 ---
 
