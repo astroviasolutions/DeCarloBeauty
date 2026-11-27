@@ -7,8 +7,9 @@ Gerado em 27/11/2026, depois que a pasta original do projeto foi perdida.
 1. `Sistema De Carlo/` no GitHub: código-fonte de uma versão **anterior**. Compilado, ele gera um build idêntico ao `dist` antigo (534.419 bytes no bundle principal).
 2. `dist/`: cópia fiel do que está publicado hoje em `decarlobeauty.pages.dev` (Cloudflare Pages, upload direto, último deploy em 25/11/2026).
 3. Comparação do build do `src/` antigo com o `dist/` publicado, que revela o que foi acrescentado depois.
+4. `supabase/schema.sql`: estrutura do banco em produção, extraída em 27/11/2026 só com SELECT no catálogo (sem dados).
 
-Legenda: ✅ confirmado no código · 🆕 existe só no site publicado (detectado pelos textos do bundle; a lógica exata ainda não foi lida) · ❓ não verificado.
+Legenda: ✅ confirmado no código ou no banco · 🆕 existe só no site publicado (lógica confirmada no bundle e/ou no banco, mas ainda não está no `src/`) · ❓ não verificado.
 
 ---
 
@@ -19,9 +20,11 @@ Legenda: ✅ confirmado no código · 🆕 existe só no site publicado (detecta
 - **PWA:** `sw.js`, `manifest.webmanifest`, ícones, push no celular.
 - **Hospedagem:** Cloudflare Pages, projeto `decarlobeauty`, conta Decarlobeauty. Não há Git ligado. Cada deploy é um upload manual da pasta `dist`.
 - **Backend:** Supabase, projeto de ref `fpbdfttdkalvjnkileik` (visto no bundle publicado).
-  - Lógica de negócio em funções SQL (RPCs) com RLS.
-  - Edge Function `smart-responder` (a antiga `send-push`) para push e para criar login de profissional.
-  - Storage com 3 buckets: `portfolio`, `fotos-privadas`, `anexos`.
+  - Lógica de negócio em 61 funções SQL (RPCs e triggers) com RLS ligado nas 27 tabelas. ✅ (`supabase/schema.sql`)
+  - Edge Function `smart-responder` (a antiga `send-push`) para push e para criar login de profissional. ❓ Código ainda não exportado.
+  - Push disparado pelo banco: os triggers `trg_push_*` chamam `push_dispatch`, que faz `net.http_post` (extensão `pg_net`) para a URL e o segredo guardados na tabela `private_config` (chaves `push_function_url` e `push_secret`, header `x-push-secret`). ✅
+  - Extensão `pg_cron` instalada, para os lembretes (`push_reminders`, `push_client_reminders`, `push_daily_summary`). ❓ Os jobs (`cron.job`) ainda não foram exportados.
+  - Storage com 3 buckets: `portfolio` (público), `fotos-privadas` e `anexos` (privados), com 9 políticas em `storage.objects`. ✅
 - **Dois modos** (`src/data/index.js`):
   - Sem variáveis `VITE_SUPABASE_URL` / `VITE_SUPABASE_ANON_KEY`, o app abre em **demonstração**, com dados no navegador, PIN da dona 1234 e PINs das profissionais 1111 a 4444. Esse modo é só para apresentação.
   - Com as variáveis, funciona em produção. **O site publicado é o de produção**: no bundle não há os dados de demonstração.
@@ -31,11 +34,11 @@ Legenda: ✅ confirmado no código · 🆕 existe só no site publicado (detecta
 | Item | Situação |
 |---|---|
 | Código-fonte atual (`src/`) | Perdido. Só existe a versão antiga no GitHub e o build publicado. |
-| `supabase/schema.sql` (tabelas, RLS, funções) | Citado no README, **não está no repositório**. |
-| `ATIVAR-PUSH.sql`, `FINANCEIRO-AJUSTES.sql`, `RECEPCAO.sql`, `RECEPCAO-PERMISSOES.sql`, `UNIDADE-PRODUTOS.sql` | Citados no código, ausentes do repositório. |
-| `supabase/functions/send-push/index.ts` (hoje `smart-responder`) | Ausente. |
-| `CHAVES-PUSH.txt` (VAPID e segredos) | Ausente. Fica só no Supabase e com o Christian. |
-| Acesso ao Supabase do De Carlo | A conexão do Claude **não enxerga** esse projeto (só vê um projeto de outra conta). É preciso exportar o schema ou dar acesso. |
+| `supabase/schema.sql` (tabelas, RLS, funções) | ✅ **Recuperado** do banco em produção (27/11/2026). |
+| `ATIVAR-PUSH.sql`, `FINANCEIRO-AJUSTES.sql`, `RECEPCAO.sql`, `RECEPCAO-PERMISSOES.sql`, `UNIDADE-PRODUTOS.sql` | Os arquivos não existem, mas o efeito deles já está no banco e portanto no `schema.sql`. |
+| `supabase/functions/send-push/index.ts` (hoje `smart-responder`) | ❓ Ainda ausente: a sessão do painel expirou antes de copiar o código. |
+| `CHAVES-PUSH.txt` (VAPID e segredos) | Ausente. Fica só nos secrets da Edge Function, na tabela `private_config` e com o Christian. Não deve ir para o repositório. |
+| Acesso ao Supabase do De Carlo | Feito pelo painel no Chrome (SQL Editor, só leitura). |
 
 ---
 
@@ -85,7 +88,7 @@ Rotas:
 - ✅ Status: agendado, confirmado, concluído, faltou, cancelado.
 - ✅ Pedir confirmação por WhatsApp com link (`/confirmar`), lembrete, bloqueios (folga, almoço), portfólio no agendamento.
 - 🆕 Aba de **aniversariantes** na agenda.
-- 🆕 **Reabrir agendamento** (concluído volta a aberto). Se já foi cobrado, a mensagem manda estornar a venda no Caixa primeiro.
+- 🆕 **Reabrir agendamento** (concluído volta a aberto). Não há função no banco: o app grava direto `status = 'confirmado'` em `appointments` (permitido à gestão pela política `appts_admin`). Se já tem venda (`sale_id`), o botão some e aparece "Para reabrir, estorne a venda no Caixa primeiro."
 - 🆕 Aviso "encosta em outro atendimento" ao agendar.
 - 🆕 "Os atendimentos ainda não fechados aparecem aqui, inclusive os de dias anteriores."
 
@@ -121,10 +124,11 @@ Regra, da mais específica para a geral:
 - ✅ Ficha com cadastro, **anamnese** (pele, fototipo, alergias, medicamentos, gestação, ácidos, sol) e alertas, histórico, saldo (crédito ou fiado), portfólio, anexos (bucket `anexos`) e fotos privadas.
 - ✅ Campanha de volta (clientes sumidas), "chamar cliente", aniversariantes do mês, importação por planilha e busca global.
 - 🆕 **Cadastrar cliente** manualmente (sem passar por agendamento).
-- 🆕 **Juntar fichas** (duplicadas).
-- 🆕 **Inativar / Excluir cadastro.** Se a cliente tem histórico, a exclusão é bloqueada com a mensagem "não pode ser apagada sem perder esse histórico".
-- 🆕 **Apagar dados pessoais** (LGPD): "Dados pessoais apagados".
-- 🆕 **Autorização de uso de imagem** (`imageUse`, `imageUseDate`), com o aviso "NÃO autoriza uso de imagem".
+- 🆕 **Juntar fichas** (duplicadas): RPC `admin_merge_clients(p_from, p_to)`, só gestão. Move agendamentos, vendas, assinaturas, pacotes, fotos, anexos e `recebimentos` para a ficha que fica, soma o saldo (`credit`) e as observações, completa aniversário, anamnese e `debt_due` vazios, e apaga a ficha de origem.
+- 🆕 **Excluir cadastro**: RPC `admin_delete_client(p_id)`, só gestão. Bloqueado se a cliente tem vendas, agendamentos ou Clube ("Use Apagar dados pessoais"). Apaga fotos e a ficha (pacotes, anexos e histórico importado saem em cascata) e devolve as URLs/paths das fotos e anexos para o app limpar o Storage.
+- 🆕 **Apagar dados pessoais** (LGPD): RPC `admin_forget_client(p_id)`, só gestão. A ficha fica com o nome "Cliente removida", telefone `removida-<id>`, sem aniversário, observações e anamnese; troca o `portal_token`; apaga fotos, anexos e lista de espera; anonimiza agendamentos, vendas e avaliações.
+- ✅ Não existe "inativar" cliente (a tabela `clients` não tem coluna de ativo). **Inativar** é da **Equipe**: profissional com histórico não pode ser excluída e vira `barbers.active = false` (some da agenda e do site, o histórico continua). Serviços e produtos também têm `active`.
+- 🆕 **Autorização de uso de imagem**: guardada dentro de `clients.anamnese` (jsonb, campos `imageUse` e `imageUseDate`), com o aviso "NÃO autoriza uso de imagem".
 - 🆕 Validações: "WhatsApp incompleto: use DDD + número" e "Data de nascimento inválida: use dd/mm ou dd/mm/aaaa".
 
 ### Fidelidade, Clube e Pacotes ✅
@@ -158,11 +162,15 @@ Tela da recepção com quem está atendendo e os próximos.
 
 ---
 
-## 4. Contrato com o banco (o que o schema precisa ter)
+## 4. Banco de dados ✅ (detalhes em `supabase/schema.sql`)
 
-**Tabelas:** `settings` (pública), `finance_config` (privada, dados financeiros), `services`, `products`, `barbers`, `barbers_public` (view sem telefone), `clients`, `appointments`, `sales`, `payouts`, `cash`, `plans`, `subscriptions`, `waitlist`, `blocks`, `reviews`, `promos`, `photos`, `expenses`, `announcements`, `staff`, `packages`, `client_files`, `recebimentos`, `push_subscriptions` (nome provável).
+**Tabelas (27, todas com RLS):** `announcements`, `appointments`, `barbers`, `blocks`, `cash`, `client_files`, `client_push` (push das clientes), `clients`, `expenses`, `finance_config`, `packages`, `payouts`, `photos`, `plans`, `portal_attempts` (controle de tentativas do portal "Meus horários"), `private_config` (segredos do push, chave/valor), `products`, `promos`, `push_subscriptions` (push da equipe), `recebimentos`, `reviews`, `sales`, `services`, `settings`, `staff` (`user_id`, `role`, `name`, `barber_id`, `email`), `subscriptions`, `waitlist`. **View:** `barbers_public`.
 
-**RPCs** (pelo código):
+**Triggers (12):** `updated_at` em `appointments` e `clients`; `online_limits` (antes de inserir agendamento) e `waitlist_limits`; `client_reminded_init`; e os de push: novo agendamento, mudança de agendamento (status, data, hora ou profissional), venda, avaliação, lista de espera, aviso e estoque baixo.
+
+**Funções auxiliares:** `is_admin`, `is_staff`, `is_desk` (recepção), `desk_can(chave)` (permissões da recepção), `my_barber_id`, `overlap_cap`, `pkg_apply`, `client_stages_passed`, `_portal_payload`, `client_portal`, `client_cancel` (antiga), `push_dispatch` e `push_*`.
+
+**RPCs** (usadas pelo site publicado):
 
 | Grupo | Funções |
 |---|---|
@@ -174,8 +182,9 @@ Tela da recepção com quem está atendendo e os próximos.
 | Equipe e acesso | `link_staff`, `link_reception`, `unlink_reception` |
 | Avisos e push | `mark_announcement_read`, `save_push_subscription`, `save_client_push_v2` (e a `save_client_push` antiga), `delete_push_subscription` |
 | Fotos | `delete_photo` |
+| 🆕 Gestão de clientes | `admin_merge_clients`, `admin_delete_client`, `admin_forget_client` (só existem no banco e no bundle publicado, não no `src/` antigo) |
 
-🆕 O site publicado usa funções que **não existem no código antigo** (para juntar fichas, apagar dados pessoais, reabrir agendamento, excluir e inativar cadastro). Os nomes exatos estão no bundle publicado e ainda não foram extraídos.
+Reabrir agendamento e inativar profissional não têm função própria: são `update` direto nas tabelas, liberados pelo RLS.
 
 **Segurança descrita no README:** RLS sempre ligado; cliente só vê serviços e profissionais sem telefone e horários ocupados sem nome; profissional não acessa as tabelas de clientes e agendamentos direto, só pelas funções `pro_*`; estoque, venda e conclusão numa única operação; só a gestão estorna.
 
@@ -183,7 +192,7 @@ Tela da recepção com quem está atendendo e os próximos.
 
 ## 5. Próximos passos para reconstruir o código atual
 
-1. **Recuperar o banco:** pedir ao Christian o acesso ao Supabase `fpbdfttdkalvjnkileik` (conectar a conta que o possui) ou exportar o schema, com tabelas, políticas e funções. Isso fecha a parte 🆕 do banco.
+1. ✅ **Recuperar o banco:** feito em `supabase/schema.sql`. Falta copiar o código da Edge Function `smart-responder` e os jobs do `pg_cron`.
 2. **Extrair do bundle publicado** o código das funcionalidades 🆕 (agenda/aniversariantes, reabrir, cadastro/juntar/excluir/LGPD, comissões a pagar, relatórios) e reescrevê-las no `src/` para que o build volte a bater com o publicado.
 3. **Conferir abrindo o sistema** no navegador (precisa de um login de teste) para validar o que o código sozinho não mostra.
 4. **Só depois** atacar o problema da cliente, sobre uma base que já reproduz o site no ar.
