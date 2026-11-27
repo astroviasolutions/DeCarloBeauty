@@ -4,7 +4,7 @@
 -- Contém: extensões, tabelas, constraints, índices, view, RLS, funções,
 -- triggers, políticas, buckets e políticas do Storage, permissões das funções.
 -- NÃO contém dados. Os segredos (push_function_url, push_secret) ficam na tabela
--- private_config e precisam ser cadastrados à parte. Jobs do pg_cron: ver o fim.
+-- private_config e precisam ser cadastrados à parte. Edge Function: functions/send-push.
 -- Gerado para documentação/recriação; não rode por cima do banco em produção.
 -- ============================================================================
 
@@ -1987,5 +1987,6 @@ create policy "portfolio_write" on storage.objects for insert to authenticated
 -- Todas as tabelas/views têm os grants padrão do Supabase (tudo para anon e authenticated); o controle é feito pelo RLS.
 
 -- ---------- pg_cron ----------
--- A extensão pg_cron está instalada. Os jobs (cron.job) ainda não foram exportados;
--- as funções agendáveis são push_reminders(), push_client_reminders() e push_daily_summary().
+-- Um único job (cron.job, jobid 2). push_reminders() chama push_client_reminders()
+-- e push_daily_summary() por dentro.
+select cron.schedule('decarlo-lembretes', '*/5 * * * *', 'select public.push_reminders()');

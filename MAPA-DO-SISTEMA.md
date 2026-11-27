@@ -21,9 +21,11 @@ Legenda: ✅ confirmado no código ou no banco · 🆕 existe só no site public
 - **Hospedagem:** Cloudflare Pages, projeto `decarlobeauty`, conta Decarlobeauty. Não há Git ligado. Cada deploy é um upload manual da pasta `dist`.
 - **Backend:** Supabase, projeto de ref `fpbdfttdkalvjnkileik` (visto no bundle publicado).
   - Lógica de negócio em 61 funções SQL (RPCs e triggers) com RLS ligado nas 27 tabelas. ✅ (`supabase/schema.sql`)
-  - Edge Function `smart-responder` (a antiga `send-push`) para push e para criar login de profissional. ❓ Código ainda não exportado.
+  - Edge Function **`send-push`** (única do projeto; o nome `smart-responder` não existe no painel), em `supabase/functions/send-push/index.ts`. ✅ Atende os tipos `test`, `manual`, `create_staff` (cria o login da profissional com `auth.admin.createUser`), `appointment`, `announcement`, `reminder`, `client_reminder`, `change`, `sale`, `review`, `waitlist`, `stock` e `summary`.
+    - Secrets próprios: `VAPID_PUBLIC_KEY`, `VAPID_PRIVATE_KEY`, `VAPID_SUBJECT`, `PUSH_SECRET`. Usa também os padrão `SUPABASE_URL` e `SUPABASE_SERVICE_ROLE_KEY`. Os valores ficam só no Supabase.
+    - O `PUSH_SECRET` precisa ser igual ao `push_secret` da tabela `private_config`, que o banco manda no header `x-push-secret`.
   - Push disparado pelo banco: os triggers `trg_push_*` chamam `push_dispatch`, que faz `net.http_post` (extensão `pg_net`) para a URL e o segredo guardados na tabela `private_config` (chaves `push_function_url` e `push_secret`, header `x-push-secret`). ✅
-  - Extensão `pg_cron` instalada, para os lembretes (`push_reminders`, `push_client_reminders`, `push_daily_summary`). ❓ Os jobs (`cron.job`) ainda não foram exportados.
+  - `pg_cron`: um único job, `decarlo-lembretes`, a cada 5 minutos, roda `push_reminders()`, que chama `push_client_reminders()` e `push_daily_summary()` por dentro. ✅
   - Storage com 3 buckets: `portfolio` (público), `fotos-privadas` e `anexos` (privados), com 9 políticas em `storage.objects`. ✅
 - **Dois modos** (`src/data/index.js`):
   - Sem variáveis `VITE_SUPABASE_URL` / `VITE_SUPABASE_ANON_KEY`, o app abre em **demonstração**, com dados no navegador, PIN da dona 1234 e PINs das profissionais 1111 a 4444. Esse modo é só para apresentação.
@@ -36,7 +38,7 @@ Legenda: ✅ confirmado no código ou no banco · 🆕 existe só no site public
 | Código-fonte atual (`src/`) | Perdido. Só existe a versão antiga no GitHub e o build publicado. |
 | `supabase/schema.sql` (tabelas, RLS, funções) | ✅ **Recuperado** do banco em produção (27/11/2026). |
 | `ATIVAR-PUSH.sql`, `FINANCEIRO-AJUSTES.sql`, `RECEPCAO.sql`, `RECEPCAO-PERMISSOES.sql`, `UNIDADE-PRODUTOS.sql` | Os arquivos não existem, mas o efeito deles já está no banco e portanto no `schema.sql`. |
-| `supabase/functions/send-push/index.ts` (hoje `smart-responder`) | ❓ Ainda ausente: a sessão do painel expirou antes de copiar o código. |
+| `supabase/functions/send-push/index.ts` | ✅ **Recuperado** do painel (o slug continua `send-push`). |
 | `CHAVES-PUSH.txt` (VAPID e segredos) | Ausente. Fica só nos secrets da Edge Function, na tabela `private_config` e com o Christian. Não deve ir para o repositório. |
 | Acesso ao Supabase do De Carlo | Feito pelo painel no Chrome (SQL Editor, só leitura). |
 
@@ -150,7 +152,7 @@ Regra, da mais específica para a geral:
 ### Avisos e notificações ✅
 - **Avisos da gestão:** para todos ou para uma profissional, com validade e quem já leu ("Ciente").
 - **Pop-ups:** novo agendamento, lembrete antes do atendimento (padrão 15 min), resumo do dia.
-- **Push no celular:** (VAPID) via Edge Function `smart-responder`.
+- **Push no celular:** (VAPID) via Edge Function `send-push`.
 - 🆕 Texto "Ativar neste aparelho".
 
 ### Ajustes (`/painel/config`) ✅
@@ -192,7 +194,7 @@ Reabrir agendamento e inativar profissional não têm função própria: são `u
 
 ## 5. Próximos passos para reconstruir o código atual
 
-1. ✅ **Recuperar o banco:** feito em `supabase/schema.sql`. Falta copiar o código da Edge Function `smart-responder` e os jobs do `pg_cron`.
+1. ✅ **Recuperar o banco:** feito em `supabase/schema.sql` (com o job do `pg_cron`) e `supabase/functions/send-push/index.ts`.
 2. **Extrair do bundle publicado** o código das funcionalidades 🆕 (agenda/aniversariantes, reabrir, cadastro/juntar/excluir/LGPD, comissões a pagar, relatórios) e reescrevê-las no `src/` para que o build volte a bater com o publicado.
 3. **Conferir abrindo o sistema** no navegador (precisa de um login de teste) para validar o que o código sozinho não mostra.
 4. **Só depois** atacar o problema da cliente, sobre uma base que já reproduz o site no ar.
