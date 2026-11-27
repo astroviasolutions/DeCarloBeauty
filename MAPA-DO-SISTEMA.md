@@ -192,7 +192,17 @@ Reabrir agendamento e inativar profissional não têm função própria: são `u
 
 ---
 
-## 5. Próximos passos para reconstruir o código atual
+## 5. Correções feitas direto no build publicado (`dist/`)
+
+Como o `src/` atual está perdido, as correções são feitas no build e precisam ser **refeitas no código-fonte** quando ele for reconstruído.
+
+| Data | Arquivo | O que mudou |
+|---|---|---|
+| 27/11/2026 | `dist/assets/index-DFcHKDj4.js` | **Bloqueios na atualização automática.** Antes, a atualização a cada 60 s (e ao voltar para o app) só trazia agendamentos, clientes, vendas e avisos; um bloqueio criado em um aparelho só aparecia nos outros depois de recarregar ou de 30 min. Agora `loadChanges` também busca `blocks` (mesma janela de 120 dias da carga completa; se falhar, mantém a lista anterior) e a junção dos dados troca a lista de bloqueios pela nova (assim também somem os apagados). +185 caracteres; os outros 39 arquivos ficaram idênticos ao publicado. |
+
+---
+
+## 6. Próximos passos para reconstruir o código atual
 
 1. ✅ **Recuperar o banco:** feito em `supabase/schema.sql` (com o job do `pg_cron`) e `supabase/functions/send-push/index.ts`.
 2. **Extrair do bundle publicado** o código das funcionalidades 🆕 (agenda/aniversariantes, reabrir, cadastro/juntar/excluir/LGPD, comissões a pagar, relatórios) e reescrevê-las no `src/` para que o build volte a bater com o publicado.
