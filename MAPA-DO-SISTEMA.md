@@ -204,6 +204,7 @@ Como o `src/` atual está perdido, as correções são feitas no build e precisa
 | 08/12/2026 | `dist/assets/index-DFcHKDj4.js` | **Trabalhos da profissional no agendamento.** Na etapa 2 ("Com quem e quando?"), ao escolher uma profissional que tem foto pública, aparece abaixo dos horários a fileira "Trabalhos de [nome]" (até 12 fotos, "Ver todos" abre a galeria) e o link acima vira o aviso "Role a tela para baixo e veja os trabalhos de [nome]". Sem foto pública, a tela fica como antes. +863 caracteres. |
 | 08/12/2026 | `dist/assets/index-DFcHKDj4.js` | **Portfólio na ficha vai para o site por padrão.** Na aba Portfólio da ficha da cliente, "Mostrar esta foto no site" já vem marcado (dá para desmarcar). Se a anamnese estiver com "Não autoriza" uso de imagem, a caixa fica travada e a foto é salva só na ficha. Fotos já salvas não mudam. +182 caracteres. |
 | 14/12/2026 | `dist/assets/index-BHaCn14i.css` | **Bloqueios em destaque na agenda.** Regras no fim do arquivo para `.mt-blk` (celular) e `.cal-block` (computador): fundo preto, letra branca e maior. Só visual; vale para todos os logins. |
+| 14/12/2026 | `Barber-wxPy1HmQ.js`, `Agenda-DTLJATW8.js`, `index-BHaCn14i.css` | **Bloqueios em "Meu dia" e "Semana".** Essas telas não desenhavam bloqueios (mostravam "Nenhum horário"/"Livre"). Agora aparecem em preto (`.home-blk`, `.week-blk`), na ordem do horário; na Semana tocar abre a edição e o cabeçalho do dia mostra "Folga"/"Com bloqueio". A visão Mês segue sem bloqueios. |
 
 ---
 

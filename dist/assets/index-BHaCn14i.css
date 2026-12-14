@@ -6,3 +6,9 @@ html .mt-note.mt-blk b,html.v2[data-bb-theme] .mt-note.mt-blk b{color:#fff;font-
 html .cal-block,html.v2[data-bb-theme] .cal-block{background:#000;color:#fff;border:1px solid rgba(255,255,255,.28);padding:4px 8px;line-height:1.2}
 html .cal-block b,html.v2[data-bb-theme] .cal-block b{color:#fff;font-size:14px;font-weight:700}
 html .cal-block small,html.v2[data-bb-theme] .cal-block small{color:#fff;font-size:12.5px}
+
+html .week-blk{background:#000;color:#fff;border:1px solid rgba(255,255,255,.28);border-radius:10px;flex-direction:column;min-width:0;padding:8px 10px;display:flex;text-align:left;font:inherit;line-height:1.3}
+html .week-blk b{color:#fff;font-size:14px;font-weight:700}
+html .week-blk small{color:#fff;font-size:12px}
+html .home-blk{background:#000;color:#fff;border:1px solid rgba(255,255,255,.28);border-radius:16px;margin:6px 12px;padding:14px 16px;display:flex;flex-wrap:wrap;align-items:baseline;gap:6px 12px;font-size:15px}
+html .home-blk b{color:#fff;font-size:17px;font-weight:700}
